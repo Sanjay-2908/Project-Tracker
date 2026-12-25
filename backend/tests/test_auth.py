@@ -29,3 +29,36 @@ def test_sign_out(make_client):
     client = make_client("a@example.com")
     assert client.post("/api/auth/logout").status_code == 204
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_change_password_signs_out_other_sessions(make_client):
+    first = make_client("a@example.com")
+    second = TestClient(app, headers={"X-Requested-With": "tracker"})
+    old = {"email": "a@example.com", "password": "correct-horse-battery"}
+    assert second.post("/api/auth/login", json=old).status_code == 200
+    assert first.post("/api/auth/password", json={"current": "bad", "new": "another-long-one"}).status_code == 400
+    assert first.post("/api/auth/password", json={"current": old["password"], "new": "another-long-one"}).status_code == 204
+    assert second.get("/api/auth/me").status_code == 401 and first.get("/api/auth/me").status_code == 200
+
+
+def test_company_sign_in(make_client, monkeypatch):
+    import hashlib
+    import hmac
+    import time
+
+    from app import config
+    secret = "s" * 32
+    client = TestClient(app, headers={"X-Requested-With": "tracker"})
+
+    def assertion(email, expires=None, key=secret):
+        expires = expires or int(time.time()) + 30
+        signature = hmac.new(key.encode(), f"{email}\nAsha\n{expires}".encode(), hashlib.sha256).hexdigest()
+        return {"email": email, "name": "Asha", "expires": expires, "signature": signature}
+
+    assert client.post("/api/auth/sso", json=assertion("a@example.com")).status_code == 401  # switched off
+    monkeypatch.setattr(config, "SSO_SHARED_SECRET", secret)
+    assert client.post("/api/auth/sso", json=assertion("a@example.com", key="x" * 32)).status_code == 401
+    assert client.post("/api/auth/sso", json=assertion("a@example.com", expires=1)).status_code == 401
+    good = client.post("/api/auth/sso", json=assertion("Asha@Example.com"))
+    assert good.json()["email"] == "asha@example.com" and good.json()["account_type"] == "engineer"
+    assert client.get("/api/auth/me").status_code == 200

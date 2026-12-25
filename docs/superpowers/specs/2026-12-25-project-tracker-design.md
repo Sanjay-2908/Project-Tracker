@@ -132,3 +132,23 @@ Each stage is usable on its own, with tests.
 - Classic or new Outlook on the host PC (new Outlook cannot be used by the pilot connector).
 - Which AI service is allowed.
 - Server and IT approval.
+
+## Revision: technology stack (given by the owner, 2026-12-25)
+This replaces "Stack" above, and the Outlook-on-a-PC mail connector.
+
+| Layer | Technology |
+|---|---|
+| Sign-in | PingID (OIDC + PKCE) through Auth.js |
+| Assistant and chat | Copilot Studio (web channel) or Microsoft 365 Agents SDK |
+| Microsoft 365 grounding | Graph Copilot Retrieval API |
+| Two-way sync | Graph Copilot connectors |
+| Mail ingestion | Graph (Mail.Read, webhooks) with Celery and Redis |
+| Web app | Next.js (TypeScript), FastAPI, PostgreSQL |
+
+Points to settle before the mail and assistant stages:
+- The Retrieval API acts as the signed-in Microsoft user, so PingID sign-in alone is not
+  enough; users will also need a Microsoft Entra token.
+- Graph webhooks need a publicly reachable HTTPS address.
+- A Copilot connector must carry each project's member list as its access list, and must
+  never index personal items or their history.
+- Own passwords remain for the pilot; decide whether to remove them once SSO is live.

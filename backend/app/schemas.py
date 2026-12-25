@@ -13,6 +13,11 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class Exact(BaseModel):
+    """For bodies with passwords: nothing is trimmed."""
+    model_config = ConfigDict(extra="forbid")
+
+
 class Email(Strict):
     email: EmailStr
 
@@ -23,16 +28,31 @@ class Email(Strict):
 
 
 class Login(Email):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
     password: str = Field(max_length=200)
 
 
+class SsoAssertion(Exact):
+    email: str = Field(max_length=254)
+    name: str = Field(max_length=300)
+    expires: int
+    signature: str = Field(max_length=64)
+
+
+class PasswordChange(Exact):
+    current: str = Field(max_length=200)
+    new: str = Field(min_length=10, max_length=200)
+
+
 class UserIn(Email):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
     name: str = Field(min_length=1, max_length=120)
+    _name = field_validator("name", mode="before")(lambda v: v.strip() if isinstance(v, str) else v)
     password: str = Field(min_length=10, max_length=200)
     account_type: AccountType = "engineer"
 
 
-class UserPatch(Strict):
+class UserPatch(Exact):
     name: str | None = Field(None, min_length=1, max_length=120)
     password: str | None = Field(None, min_length=10, max_length=200)
     account_type: AccountType | None = None
