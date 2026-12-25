@@ -1,0 +1,13 @@
+import os
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tracker.db")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "0") == "1"  # set 1 when served over HTTPS
+TIMEZONE = ZoneInfo(os.getenv("APP_TIMEZONE", "Asia/Kolkata"))
+SESSION_DAYS = 7
+INVITE_DAYS = 7
+
+
+def today() -> date:
+    return datetime.now(TIMEZONE).date()
