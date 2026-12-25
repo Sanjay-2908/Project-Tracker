@@ -7,6 +7,9 @@ One common portal where project teams run large projects and track them end to e
 activities, people, meetings, project mail and an AI assistant.
 
 ## Goals
+- A personal portal for each engineer: any number of projects, tasks and personal work.
+- A newcomer to a project can understand its story from the portal.
+- Versioned history of project work and activities.
 - A proper web application: designed UI/UX, backend API, database.
 - All engineers use it. Several projects, each with its own team.
 - One place to see progress, overdue work and who is free.
@@ -46,16 +49,42 @@ replaceable parts, piloted on one office PC until IT provides a server.
 | Role | Can |
 |---|---|
 | Admin | Manage users and settings |
-| Manager | See and edit all projects, view all engineers |
-| Project lead | Manage own projects: team, activities, meetings, mail |
+| Project manager | Create projects, add and remove members, manage activities, meetings, mail |
+| Project lead | Assign and manage work on own projects; cannot add members |
 | Engineer | See own projects, update assigned activities, send mail |
 
-The server checks permissions on every request.
+Project manager and lead are roles per project. The server checks permissions on every request.
+
+## Personal portal
+The home page shows the signed-in engineer's projects, assigned tasks and personal
+work. Personal items are private to their owner: not visible to managers, other
+engineers or project search.
+
+## Joining a project
+- Only that project's manager can add people, from the project's Team tab.
+- The manager enters the engineer's email and shares the generated invite link.
+- The link works once, only for that signed-in email, expires after 7 days and
+  can be revoked. A forwarded link gives no access.
+
+## Project story
+- Overview: scope, goals, current status, key people.
+- Links: repositories, drawings, shared folders, documents, with a short note each.
+- Timeline: milestones, decisions (with reasons), major changes and meeting outcomes.
+- Start here: an ordered reading list the manager keeps for new members.
+
+## Version history
+Applies to activities, project pages, links and uploaded documents.
+- Every save creates a new version: who, when, what changed, optional note.
+- Compare two versions; restore an old one (which creates a new version).
+- History cannot be edited. Two people saving the same item: the second is told
+  and shown the difference, nothing is silently overwritten.
+- No branches or merging in the first release.
+- Personal work history is private like the item.
 
 ## Screens
-1. Dashboard: my tasks, overdue, project health, today's meetings.
+1. My portal (home): my projects, tasks, personal work, overdue, today's meetings.
 2. Projects: list, then per project: Overview, Activities (table and board),
-   Milestones, Team, Meetings, Mail.
+   Milestones, Team, Meetings, Mail, Links, Story, History.
 3. Engineers: week-by-week availability (assigned, leave, free).
 4. Calendar: meetings across my projects.
 5. Mail: project mail by project, search, reply, compose.
@@ -65,7 +94,7 @@ The server checks permissions on every request.
 ## Data
 User, Project, Membership, Milestone, Activity (owner, dates, status, percent,
 priority), Comment, Allocation, Leave, Meeting, Attendee, MailMessage,
-Attachment, AuditLog.
+Attachment, AuditLog, PersonalItem, Invite, Link, Decision, Document, Version.
 
 Project progress = average of activity percent, weighted equally.
 Overdue = due date passed and status not Done.
@@ -90,10 +119,12 @@ setting; off until one is approved. Mail access has its own switch. It drafts
 and never sends or edits by itself.
 
 ## Build order
-1. Sign-in, roles, projects, team, activities, dashboard.
-2. Engineer availability, meetings, calendar.
-3. Mail sync, filing, send.
-4. AI assistant.
+1. Sign-in, roles, projects, invites, activities and their version history,
+   personal portal, project links.
+2. Story page, documents and page versions.
+3. Engineer availability, meetings, calendar.
+4. Mail sync, filing, send.
+5. AI assistant.
 
 Each stage is usable on its own, with tests.
 
